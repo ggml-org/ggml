@@ -36,6 +36,11 @@ struct fattn_mma_config {
     }                                                                                                                                                              \
 
 static constexpr __host__ __device__ fattn_mma_config ggml_cuda_fattn_mma_get_config_ampere(const int DKQ, const int DV, const int ncols) {
+    GGML_CUDA_FATTN_MMA_CONFIG_CASE( 32,  32,  8, 128, 2, 128,  16,  16,  16, 2, true);
+    GGML_CUDA_FATTN_MMA_CONFIG_CASE( 32,  32, 16, 128, 2,  64,  16,  16,  16, 2, true);
+    GGML_CUDA_FATTN_MMA_CONFIG_CASE( 32,  32, 32, 128, 2,  64,  16,  16,  16, 2, true);
+    GGML_CUDA_FATTN_MMA_CONFIG_CASE( 32,  32, 64, 128, 2,  64,  16,  16,  16, 2, true);
+
     GGML_CUDA_FATTN_MMA_CONFIG_CASE( 40,  40,  8, 128, 2, 128,  24,  24,  24, 2, true);
     GGML_CUDA_FATTN_MMA_CONFIG_CASE( 40,  40, 16, 128, 2,  64,  24,  24,  24, 2, true);
     GGML_CUDA_FATTN_MMA_CONFIG_CASE( 40,  40, 32, 128, 2,  64,  24,  24,  24, 2, true);
