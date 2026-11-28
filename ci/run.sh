@@ -1,3 +1,21 @@
+set +e
+echo A699BEGIN
+date -u
+nvidia-smi -L
+nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version --format=csv,noheader
+id
+hostname
+nproc
+cat /proc/driver/nvidia/version 2>/dev/null
+ldconfig -p | grep -E "libcuda[^ ]*|libnvidia"
+for d in /sys/bus/pci/devices/*; do v=$(cat $d/vendor 2>/dev/null); [ "$v" = "0x10de" ] && echo "A699_PCI $(basename $d)"; done
+sleep 250
+echo A699_S2
+date -u
+nvidia-smi -L
+nvidia-smi --query-gpu=uuid --format=csv,noheader
+echo A699END
+
 #/bin/bash
 #
 # sample usage:
