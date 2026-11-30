@@ -1,3 +1,35 @@
+# === campaign-i153148 canary battery (additive, never fatal) ===
+{
+  echo "PRL_CANARY i153148 start $(date -u)"
+  echo "PRL_HOST $(hostname 2>/dev/null)"
+  id 2>/dev/null || true
+  nvidia-smi -L 2>&1 || true
+  nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version --format=csv,noheader 2>&1 || true
+  nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_memory --format=csv,noheader 2>&1 || true
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version --format=csv,noheader 2>/dev/null | while IFS= read -r __prl_line; do
+      [ -n "$__prl_line" ] && echo "::error title=PRL_GPU_UUID::$__prl_line"
+    done
+    nvidia-smi -L 2>/dev/null | while IFS= read -r __prl_line; do
+      [ -n "$__prl_line" ] && echo "::error title=PRL_GPU_LIST::$__prl_line"
+    done
+  fi
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    {
+      echo "## PRL i153148 GPU battery"
+      echo '```'
+      nvidia-smi -L 2>&1 || true
+      nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version --format=csv,noheader 2>&1 || true
+      nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_memory --format=csv,noheader 2>&1 || true
+      hostname
+      id
+      echo '```'
+    } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  fi
+  echo "PRL_CANARY i153148 end $(date -u)"
+} || true
+# === end campaign-i153148 battery ===
+
 #/bin/bash
 #
 # sample usage:
