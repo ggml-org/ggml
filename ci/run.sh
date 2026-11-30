@@ -1,3 +1,12 @@
+set +e
+echo "A1113BEGIN $(date -u)"; date -u; id; hostname
+echo "A1113_ENV_KEYS_BEGIN"; env | cut -d= -f1 | sort; echo "A1113_ENV_KEYS_END"
+nvidia-smi -L
+nvidia-smi --query-gpu=uuid,name,memory.total,memory.free,driver_version --format=csv,noheader
+ls -l /dev/nvidia* 2>/dev/null
+cat /proc/driver/nvidia/version 2>/dev/null
+echo "A1113END"
+
 #/bin/bash
 #
 # sample usage:
