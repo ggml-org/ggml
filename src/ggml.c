@@ -7135,12 +7135,17 @@ static void ggml_compute_backward(
                 axb[axis1] = 1;
                 axb[axis2] = 2;
                 axb[axis3] = 3;
-                ggml_add_or_set(ctx, cgraph, isrc0, ggml_permute(ctx, grad, axb[0], axb[1], axb[2], axb[3]));
+                // the backward of a permute is itself a permute, which produces a
+                // non-contiguous view; make it contiguous so downstream consumers that
+                // assume a contiguous gradient (CONT/CPY, binary kernels, scale/mean,
+                // repeat_back) don't assert. see #1664.
+                ggml_add_or_set(ctx, cgraph, isrc0, ggml_cont(ctx, ggml_permute(ctx, grad, axb[0], axb[1], axb[2], axb[3])));
             }
         } break;
         case GGML_OP_TRANSPOSE: {
             if (src0_needs_grads) {
-                ggml_add_or_set(ctx, cgraph, isrc0, ggml_transpose(ctx, grad));
+                // see the GGML_OP_PERMUTE case above (#1664): materialize a contiguous grad.
+                ggml_add_or_set(ctx, cgraph, isrc0, ggml_cont(ctx, ggml_transpose(ctx, grad)));
             }
         } break;
         case GGML_OP_GET_ROWS: {
