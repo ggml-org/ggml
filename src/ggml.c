@@ -504,6 +504,25 @@ void ggml_fp32_to_bf16_row_ref(const float * x, ggml_bf16_t * y, int64_t n) {
     }
 }
 
+// Typed wrappers so the entries in type_traits are not called through a
+// function pointer of an incompatible type (undefined behaviour, reported by
+// clang's -fsanitize=function). See issue #1661.
+static void ggml_fp16_to_fp32_row_typed(const void * x, float * y, int64_t k) {
+    ggml_fp16_to_fp32_row((const ggml_fp16_t *) x, y, k);
+}
+
+static void ggml_bf16_to_fp32_row_typed(const void * x, float * y, int64_t k) {
+    ggml_bf16_to_fp32_row((const ggml_bf16_t *) x, y, k);
+}
+
+static void ggml_fp32_to_fp16_row_typed(const float * x, void * y, int64_t k) {
+    ggml_fp32_to_fp16_row(x, (ggml_fp16_t *) y, k);
+}
+
+static void ggml_fp32_to_bf16_row_ref_typed(const float * x, void * y, int64_t k) {
+    ggml_fp32_to_bf16_row_ref(x, (ggml_bf16_t *) y, k);
+}
+
 void ggml_fp32_to_bf16_row(const float * x, ggml_bf16_t * y, int64_t n) {
     int64_t i = 0;
 #if defined(__AVX512BF16__)
@@ -680,8 +699,8 @@ static const struct ggml_type_traits type_traits[GGML_TYPE_COUNT] = {
         .blck_size                = 1,
         .type_size                = sizeof(ggml_fp16_t),
         .is_quantized             = false,
-        .to_float                 = (ggml_to_float_t) ggml_fp16_to_fp32_row,
-        .from_float_ref           = (ggml_from_float_t) ggml_fp32_to_fp16_row,
+        .to_float                 = ggml_fp16_to_fp32_row_typed,
+        .from_float_ref           = ggml_fp32_to_fp16_row_typed,
     },
     [GGML_TYPE_Q1_0] = {
         .type_name                = "q1_0",
@@ -905,8 +924,8 @@ static const struct ggml_type_traits type_traits[GGML_TYPE_COUNT] = {
         .blck_size                = 1,
         .type_size                = sizeof(ggml_bf16_t),
         .is_quantized             = false,
-        .to_float                 = (ggml_to_float_t) ggml_bf16_to_fp32_row,
-        .from_float_ref           = (ggml_from_float_t) ggml_fp32_to_bf16_row_ref,
+        .to_float                 = ggml_bf16_to_fp32_row_typed,
+        .from_float_ref           = ggml_fp32_to_bf16_row_ref_typed,
     },
     [31] = { // GGML_TYPE_Q4_0_4_4
         .type_name                = "TYPE_Q4_0_4_4 REMOVED, use Q4_0 with runtime repacking",
