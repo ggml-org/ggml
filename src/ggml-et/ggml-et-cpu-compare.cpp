@@ -240,7 +240,7 @@ bool ggml_et_cpu_compare_compute_and_check(ggml_et_cpu_compare_ctx *          ct
             ctx->cpu_dst = ggml_sum_rows(ctx->ggml_ctx, ctx->cpu_src0);
             break;
         case GGML_OP_MEAN:
-            ctx->cpu_dst = ggml_mean(ctx->ggml_ctx, ctx->cpu_src0);
+            ctx->cpu_dst = ggml_mean_rows(ctx->ggml_ctx, ctx->cpu_src0);
             break;
         case GGML_OP_CLAMP:
             {

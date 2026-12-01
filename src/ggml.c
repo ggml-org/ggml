@@ -2517,9 +2517,9 @@ struct ggml_tensor * ggml_cumsum(
     return result;
 }
 
-// ggml_mean
+// ggml_mean_rows
 
-struct ggml_tensor * ggml_mean(
+struct ggml_tensor * ggml_mean_rows(
         struct ggml_context * ctx,
         struct ggml_tensor  * a) {
     int64_t ne[4] = { 1, a->ne[1], a->ne[2], a->ne[3] };
@@ -2529,6 +2529,14 @@ struct ggml_tensor * ggml_mean(
     result->src[0] = a;
 
     return result;
+}
+
+// ggml_mean (deprecated alias kept for source compatibility, use ggml_mean_rows)
+
+struct ggml_tensor * ggml_mean(
+        struct ggml_context * ctx,
+        struct ggml_tensor  * a) {
+    return ggml_mean_rows(ctx, a);
 }
 
 // ggml_argmax
