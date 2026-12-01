@@ -9347,7 +9347,7 @@ struct test_mean : public test_case {
             a = ggml_permute(ctx, a, 0, 2, 3, 1);
         }
 
-        ggml_tensor * out = ggml_mean(ctx, a);
+        ggml_tensor * out = ggml_mean_rows(ctx, a);
         ggml_set_name(out, "out");
 
         return out;

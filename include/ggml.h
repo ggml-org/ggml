@@ -885,10 +885,15 @@ extern "C" {
         struct ggml_context * ctx,
         struct ggml_tensor  * a);
 
-    // mean along rows
-    GGML_API struct ggml_tensor * ggml_mean(
+    // mean along rows, with input shape [a,b,c,d] return shape [1,b,c,d]
+    GGML_API struct ggml_tensor * ggml_mean_rows(
             struct ggml_context * ctx,
             struct ggml_tensor  * a);
+
+    // mean along rows (deprecated alias for ggml_mean_rows, kept for source compatibility)
+    GGML_DEPRECATED(GGML_API struct ggml_tensor * ggml_mean(
+            struct ggml_context * ctx,
+            struct ggml_tensor  * a), "use ggml_mean_rows instead");
 
     // argmax along rows
     GGML_API struct ggml_tensor * ggml_argmax(
