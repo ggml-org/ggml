@@ -722,6 +722,9 @@ typedef struct {
     int32_t  KH;
     int32_t  KW;
     int32_t  OC;
+    int32_t  OH;
+    int32_t  OW;
+    int32_t  N;
     int32_t  s0;
     uint64_t nb0;
     uint64_t nb1;

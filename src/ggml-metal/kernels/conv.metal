@@ -706,68 +706,135 @@ typedef void (conv_transpose_2d_t)(
         device const float * src0,
         device const float * src1,
         device        char * dst,
-        uint3   tgpig[[threadgroup_position_in_grid]],
-        uint3    tgpg[[threadgroups_per_grid]]);
+        uint gid[[thread_position_in_grid]]);
 
+// Reduction over input channels for one (output coordinate, kernel tap) pair.
+// Inputs are read as half: matches the F16 weights used by SAM-style decoders
+// and halves the bandwidth of the hot loop.
+static inline float ggml_conv_transpose_2d_dot(
+        constant ggml_metal_kargs_conv_transpose_2d & args,
+        device const float * src0,
+        device const float * src1,
+        const int64_t input_base,
+        const int64_t kernel_base) {
+    float sum = 0.0f;
+
+    for (int64_t in_c = 0; in_c < args.IC; ++in_c) {
+        const int64_t input_idx  = ((int64_t) in_c * args.IH * args.IW) + input_base;
+        const int64_t kernel_idx = ((int64_t) in_c * args.OC * args.KH * args.KW) + kernel_base;
+        const half input_h = half(src1[input_idx]);
+        sum += src0[kernel_idx] * (float) input_h;
+    }
+
+    return sum;
+}
+
+static inline float ggml_conv_transpose_2d_dot(
+        constant ggml_metal_kargs_conv_transpose_2d & args,
+        device const half * src0,
+        device const float * src1,
+        const int64_t input_base,
+        const int64_t kernel_base) {
+    half acc0[8] = { (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f };
+    half acc1[8] = { (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f };
+    half acc2[8] = { (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f };
+    half acc3[8] = { (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f, (half) 0.0f };
+
+    int64_t in_c = 0;
+    for (; in_c + 31 < args.IC; in_c += 32) {
+        for (int lane = 0; lane < 8; ++lane) {
+            const int64_t c0 = in_c + lane;
+            const int64_t c1 = in_c + 8  + lane;
+            const int64_t c2 = in_c + 16 + lane;
+            const int64_t c3 = in_c + 24 + lane;
+
+            const half x0 = half(src1[(int64_t) c0 * args.IH * args.IW + input_base]);
+            const half x1 = half(src1[(int64_t) c1 * args.IH * args.IW + input_base]);
+            const half x2 = half(src1[(int64_t) c2 * args.IH * args.IW + input_base]);
+            const half x3 = half(src1[(int64_t) c3 * args.IH * args.IW + input_base]);
+
+            acc0[lane] = fma(src0[(int64_t) c0 * args.OC * args.KH * args.KW + kernel_base], x0, acc0[lane]);
+            acc1[lane] = fma(src0[(int64_t) c1 * args.OC * args.KH * args.KW + kernel_base], x1, acc1[lane]);
+            acc2[lane] = fma(src0[(int64_t) c2 * args.OC * args.KH * args.KW + kernel_base], x2, acc2[lane]);
+            acc3[lane] = fma(src0[(int64_t) c3 * args.OC * args.KH * args.KW + kernel_base], x3, acc3[lane]);
+        }
+    }
+
+    float sum = 0.0f;
+    for (int lane = 0; lane < 8; ++lane) {
+        acc0[lane] = (half) (acc0[lane] + acc2[lane]);
+        acc1[lane] = (half) (acc1[lane] + acc3[lane]);
+        acc0[lane] = (half) (acc0[lane] + acc1[lane]);
+        sum += (float) acc0[lane];
+    }
+
+    for (; in_c < args.IC; ++in_c) {
+        const int64_t input_idx  = ((int64_t) in_c * args.IH * args.IW) + input_base;
+        const int64_t kernel_idx = ((int64_t) in_c * args.OC * args.KH * args.KW) + kernel_base;
+        const half input_h = half(src1[input_idx]);
+        sum += (float) src0[kernel_idx] * (float) input_h;
+    }
+
+    return sum;
+}
+
+// One thread per output element. Mirrors ggml_compute_forward_conv_transpose_2d():
+// dst[out_x, out_y, out_c, n] gathers every (kernel tap, input channel) pair whose
+// scatter target lands on this output coordinate in the CPU implementation.
 template <typename T>
 kernel void kernel_conv_transpose_2d(
         constant ggml_metal_kargs_conv_transpose_2d & args,
         device const T * src0,
         device const float * src1,
         device        char * dst,
-        threadgroup float * shared_sum [[threadgroup(0)]],
-        uint3   tgpig[[threadgroup_position_in_grid]],
-        uint3   tpitg[[thread_position_in_threadgroup]],
-        uint3     ntg[[threads_per_threadgroup]]) {
+        uint gid[[thread_position_in_grid]]) {
 
-    const int64_t out_x = tgpig[0];
-    const int64_t out_y = tgpig[1];
-    const int64_t batch = tgpig[2] / args.OC;
-    const int64_t out_c = tgpig[2] % args.OC;
-
-    const int64_t kw = tpitg[0];
-    const int64_t kh = tpitg[1];
-
-    float v = 0.0f;
-
-    for (int64_t in_c = 0; in_c < args.IC; in_c++) {
-        int64_t in_y = out_y - kh;
-
-        if (in_y < 0 || in_y % args.s0) continue;
-
-        in_y /= args.s0;
-
-        if (in_y >= args.IH) continue;
-
-        int64_t in_x = out_x - kw;
-
-        if (in_x < 0 || in_x % args.s0) continue;
-
-        in_x /= args.s0;
-
-        if (in_x >= args.IW) continue;
-
-        const int64_t input_idx = (args.IW * args.IH) * (args.IC * batch + in_c) + (args.IW) * in_y + in_x;
-        const int64_t kernel_idx = (args.KH * args.KW * args.OC) * in_c + (args.KH * args.KW) * out_c + (args.KW) * kh + kw;
-
-        v += (float)src0[kernel_idx] * src1[input_idx];
+    const int64_t total = (int64_t) args.OW * args.OH * args.OC * args.N;
+    if ((int64_t) gid >= total) {
+        return;
     }
 
-    const uint tid = tpitg.y * ntg.x + tpitg.x;
-    shared_sum[tid] = v;
+    const int64_t out_x = gid % args.OW;
+    const int64_t rem0  = gid / args.OW;
+    const int64_t out_y = rem0 % args.OH;
+    const int64_t rem1  = rem0 / args.OH;
+    const int64_t out_c = rem1 % args.OC;
+    const int64_t n     = rem1 / args.OC;
 
-    threadgroup_barrier(mem_flags::mem_threadgroup);
+    src1 += n * (int64_t) args.IC * args.IH * args.IW;
 
-    if (tid == 0) {
-        float total = 0.0f;
-        const uint num_threads = ntg.x * ntg.y;
-        for (uint i = 0; i < num_threads; i++) {
-            total += shared_sum[i];
+    float sum = 0.0f;
+
+    for (int64_t kh = 0; kh < args.KH; ++kh) {
+        const int64_t in_y_nom = out_y - kh;
+        if (in_y_nom < 0 || in_y_nom % args.s0 != 0) {
+            continue;
         }
 
-        device float * dst_ptr = (device float *) (dst + batch*args.nb3 + out_c*args.nb2 + out_y * args.nb1 + out_x*args.nb0);
-        dst_ptr[0] = total;
+        const int64_t in_y = in_y_nom / args.s0;
+        if (in_y >= args.IH) {
+            continue;
+        }
+
+        for (int64_t kw = 0; kw < args.KW; ++kw) {
+            const int64_t in_x_nom = out_x - kw;
+            if (in_x_nom < 0 || in_x_nom % args.s0 != 0) {
+                continue;
+            }
+
+            const int64_t in_x = in_x_nom / args.s0;
+            if (in_x >= args.IW) {
+                continue;
+            }
+
+            const int64_t input_base  = in_y * args.IW + in_x;
+            const int64_t kernel_base = ((int64_t) out_c * args.KH + kh) * args.KW + kw;
+            sum += ggml_conv_transpose_2d_dot(args, src0, src1, input_base, kernel_base);
+        }
     }
+
+    device float * dst_ptr = (device float *) (dst + out_x * args.nb0 + out_y * args.nb1 + out_c * args.nb2 + n * args.nb3);
+    dst_ptr[0] = sum;
 }
 
 template [[host_name("kernel_conv_transpose_2d_f32_f32")]]
@@ -776,10 +843,7 @@ kernel void kernel_conv_transpose_2d<float>(
     device const float * src0,
     device const float * src1,
     device        char * dst,
-    threadgroup float * shared_sum [[threadgroup(0)]],
-    uint3   tgpig[[threadgroup_position_in_grid]],
-    uint3   tpitg[[thread_position_in_threadgroup]],
-    uint3     ntg[[threads_per_threadgroup]]);
+    uint gid[[thread_position_in_grid]]);
 
 template [[host_name("kernel_conv_transpose_2d_f16_f32")]]
 kernel void kernel_conv_transpose_2d<half>(
@@ -787,10 +851,7 @@ kernel void kernel_conv_transpose_2d<half>(
     device const half  * src0,
     device const float * src1,
     device        char * dst,
-    threadgroup float * shared_sum [[threadgroup(0)]],
-    uint3   tgpig[[threadgroup_position_in_grid]],
-    uint3   tpitg[[thread_position_in_threadgroup]],
-    uint3     ntg[[threads_per_threadgroup]]);
+    uint gid[[thread_position_in_grid]]);
 
 // grid: x = C tile, y = OH, z = OW * N (for channel-contiguous layouts)
 template <typename TK>

@@ -5470,6 +5470,9 @@ int ggml_metal_op_conv_transpose_2d(ggml_metal_op_t ctx, int idx) {
         /*.KH  =*/ KH,
         /*.KW  =*/ KW,
         /*.OC  =*/ OC,
+        /*.OH  =*/ OH,
+        /*.OW  =*/ OW,
+        /*.N   =*/ N,
         /*.s0  =*/ s0,
         /*.nb0 =*/ nb0,
         /*.nb1 =*/ nb1,
@@ -5485,11 +5488,11 @@ int ggml_metal_op_conv_transpose_2d(ggml_metal_op_t ctx, int idx) {
     ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(op->src[1]), 2);
     ggml_metal_encoder_set_buffer  (enc, ggml_metal_get_buffer_id(op),         3);
 
-    // Metal requires buffer size to be multiple of 16 bytes
-    const size_t smem = GGML_PAD(KW * KH * sizeof(float), 16);
-    ggml_metal_encoder_set_threadgroup_memory_size(enc, smem, 0);
+    // one thread per output element; each thread gathers over (kh, kw, in_c)
+    constexpr int32_t nth = 128;
+    const int32_t total = OW * OH * OC * N;
 
-    ggml_metal_encoder_dispatch_threadgroups(enc, OW, OH, OC * N, KW, KH, 1);
+    ggml_metal_encoder_dispatch_threadgroups(enc, (total + nth - 1) / nth, 1, 1, nth, 1, 1);
 
     return 1;
 }
