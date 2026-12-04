@@ -9398,6 +9398,54 @@ struct test_upscale : public test_case {
     }
 };
 
+// GGML_OP_WIN_PART
+struct test_win_part : public test_case {
+    const std::array<int64_t, 4> ne; // [C, W, H, 1]
+    const int64_t w;                 // window size
+
+    std::string vars() override {
+        return VARS_TO_STR2(ne, w);
+    }
+
+    test_win_part(std::array<int64_t, 4> ne = {64, 16, 16, 1}, int64_t w = 4)
+        : ne(ne), w(w) {}
+
+    ggml_tensor * build_graph(ggml_context * ctx) override {
+        ggml_tensor * a = ggml_new_tensor(ctx, GGML_TYPE_F32, 4, ne.data());
+        ggml_set_name(a, "a");
+
+        ggml_tensor * out = ggml_win_part(ctx, a, (int) w);
+        ggml_set_name(out, "out");
+
+        return out;
+    }
+};
+
+// GGML_OP_WIN_UNPART
+struct test_win_unpart : public test_case {
+    const std::array<int64_t, 4> ne; // [C, w, w, np]
+    const int64_t w0;                // output width
+    const int64_t h0;                // output height
+    const int64_t w;                 // window size
+
+    std::string vars() override {
+        return VARS_TO_STR4(ne, w0, h0, w);
+    }
+
+    test_win_unpart(std::array<int64_t, 4> ne = {64, 4, 4, 16}, int64_t w0 = 16, int64_t h0 = 16, int64_t w = 4)
+        : ne(ne), w0(w0), h0(h0), w(w) {}
+
+    ggml_tensor * build_graph(ggml_context * ctx) override {
+        ggml_tensor * a = ggml_new_tensor(ctx, GGML_TYPE_F32, 4, ne.data());
+        ggml_set_name(a, "a");
+
+        ggml_tensor * out = ggml_win_unpart(ctx, a, (int) w0, (int) h0, (int) w);
+        ggml_set_name(out, "out");
+
+        return out;
+    }
+};
+
 // GGML_OP_UPSCALE (via ggml_interpolate)
 struct test_interpolate : public test_case {
     const ggml_type type;
@@ -12374,6 +12422,16 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
         test_cases.emplace_back(new test_conv_transpose_2d({129, 63, 35, 1}, {3, 3, 48, 35}, 1, kernel_type));
         test_cases.emplace_back(new test_conv_transpose_2d({10, 10, 9, 2}, {3, 3, 1, 9}, 2, kernel_type)); // for multiple batches
     }
+
+    // window partition (square and padded/non-square) and its reverse
+    for (int64_t w : {4, 8}) {
+        test_cases.emplace_back(new test_win_part({64, 16, 16, 1}, w));
+        test_cases.emplace_back(new test_win_part({64, 21, 13, 1}, w));
+        test_cases.emplace_back(new test_win_part({64, 24, 24, 1}, w));
+    }
+    test_cases.emplace_back(new test_win_unpart({64, 4, 4, 16}, 16, 16, 4));
+    test_cases.emplace_back(new test_win_unpart({64, 4, 4, 24}, 21, 13, 4));
+    test_cases.emplace_back(new test_win_unpart({64, 8, 8,  9}, 24, 24, 8));
 
     for (bool same_src : {false, true}) {
         test_cases.emplace_back(new test_count_equal(GGML_TYPE_F32, {4,  500, 1, 1}, same_src));
