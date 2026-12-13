@@ -1050,6 +1050,11 @@ bool sam_model_load(const sam_params & params, sam_model & model) {
                 break;
             }
 
+            if (n_dims < 0 || n_dims > 4) {
+                fprintf(stderr, "%s: invalid n_dims %d in model file (expected 0 <= n_dims <= 4)\n", __func__, n_dims);
+                return false;
+            }
+
             int64_t nelements = 1;
             int64_t ne[4] = { 1, 1, 1, 1 };
             for (int i = 0; i < n_dims; ++i) {
