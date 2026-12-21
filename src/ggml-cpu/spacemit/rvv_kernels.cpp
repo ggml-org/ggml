@@ -1671,7 +1671,7 @@ void forward_rms_norm_f32(ggml_compute_params * params, ggml_tensor * op) {
         while (length > 0) {
             gvl                   = __riscv_vsetvl_e32m4(length);
             vfloat32m4_t src_data = __riscv_vle32_v_f32m4(p_input, gvl);
-            sum_sq                = __riscv_vfmacc_vv_f32m4(sum_sq, src_data, src_data, gvl);
+            sum_sq                = __riscv_vfmacc_vv_f32m4_tu(sum_sq, src_data, src_data, gvl);
             __riscv_vse32_v_f32m4(p_temp_output, src_data, gvl);
 
             p_input += gvl;
@@ -2573,8 +2573,8 @@ void forward_norm_f32(ggml_compute_params * params, ggml_tensor * op) {
             // load data
             vfloat32m4_t src_data = __riscv_vle32_v_f32m4(p_input, gvl);
 
-            sum    = __riscv_vfadd_vv_f32m4(sum, src_data, gvl);
-            sum_sq = __riscv_vfmacc_vv_f32m4(sum_sq, src_data, src_data, gvl);
+            sum    = __riscv_vfadd_vv_f32m4_tu(sum, sum, src_data, gvl);
+            sum_sq = __riscv_vfmacc_vv_f32m4_tu(sum_sq, src_data, src_data, gvl);
 
             __riscv_vse32_v_f32m4(p_temp_output, src_data, gvl);
 
@@ -2878,7 +2878,7 @@ template <typename T> void forward_sum_rows(const ggml_compute_params * params, 
             while (length > 0) {
                 size_t       vl  = __riscv_vsetvl_e32m4(length);
                 vfloat32m4_t vec = __riscv_vle32_v_f32m4(p_data, vl);
-                acc_vec          = __riscv_vfadd_vv_f32m4(acc_vec, vec, vl);
+                acc_vec          = __riscv_vfadd_vv_f32m4_tu(acc_vec, acc_vec, vec, vl);
                 p_data += vl;
                 length -= vl;
             }
@@ -2901,7 +2901,7 @@ template <typename T> void forward_sum_rows(const ggml_compute_params * params, 
                 size_t       vl      = __riscv_vsetvl_e16m2(length);
                 vfloat16m2_t vec_f16 = __riscv_vle16_v_f16m2(p_data, vl);
                 vfloat32m4_t vec_f32 = __riscv_vfwcvt_f_f_v_f32m4(vec_f16, vl);
-                acc_vec              = __riscv_vfadd_vv_f32m4(acc_vec, vec_f32, vl);
+                acc_vec              = __riscv_vfadd_vv_f32m4_tu(acc_vec, acc_vec, vec_f32, vl);
                 p_data += vl;
                 length -= vl;
             }
