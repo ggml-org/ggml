@@ -140,8 +140,8 @@ void quantize_row_q8_K(const float * GGML_RESTRICT x, void * GGML_RESTRICT y, in
         while (rem > 0) {
             size_t vl = __riscv_vsetvl_e32m8(rem);
             vfloat32m8_t v_curr = __riscv_vle32_v_f32m8(x_block + offset, vl);
-            max_v = __riscv_vfmax_vv_f32m8(max_v, v_curr, vl);
-            min_v = __riscv_vfmin_vv_f32m8(min_v, v_curr, vl);
+            max_v = __riscv_vfmax_vv_f32m8_tu(max_v, max_v, v_curr, vl);
+            min_v = __riscv_vfmin_vv_f32m8_tu(min_v, min_v, v_curr, vl);
             rem -= vl;
             offset += vl;
         }
