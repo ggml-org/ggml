@@ -384,7 +384,7 @@ static inline void rvv_transposed_s32_mn_to_nm(int8_t * dst,
 
         : [src] "+r"(in), [dst] "+r"(out), [isz0] "+r"(m)
         : [isz1] "r"(n), [is0] "r"(m_src_stride), [os0] "r"(n_dst_stride)
-        : "cc", "t0", "t1", "t2", "t3", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "a1");
+        : "cc", "memory", "t0", "t1", "t2", "t3", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "a1");
 }
 
 static inline void rvv_transposed_s16_mn_to_nm(int8_t * dst,
@@ -466,7 +466,7 @@ static inline void rvv_transposed_s16_mn_to_nm(int8_t * dst,
 
         : [src] "+r"(in), [dst] "+r"(out), [isz0] "+r"(m)
         : [isz1] "r"(n), [is0] "r"(m_src_stride), [os0] "r"(n_dst_stride)
-        : "cc", "t0", "t1", "t2", "t3", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "a1");
+        : "cc", "memory", "t0", "t1", "t2", "t3", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "a1");
 }
 
 static inline void rvv_qk_dot_tile_f16_x1(float *          dst,
@@ -1055,7 +1055,7 @@ void memcpy1d(void * dst, const void * src, int64_t size) {
             "out%=:                                     \n\t"
             : [s] "+r"(src), [d] "+r"(dst)
             : [size] "r"(byte_size_all)
-            : "cc", "t0", "t1");
+            : "cc", "memory", "t0", "t1");
     } else if (vlen == 1024) {
         // 2048 bytes
         __asm__ volatile(
@@ -1093,7 +1093,7 @@ void memcpy1d(void * dst, const void * src, int64_t size) {
             "out%=:                                     \n\t"
             : [s] "+r"(src), [d] "+r"(dst)
             : [size] "r"(byte_size_all)
-            : "cc", "t0", "t1", "t2", "t3", "t5");
+            : "cc", "memory", "t0", "t1", "t2", "t3", "t5");
     } else {
         __asm__ volatile(
             //
@@ -1108,7 +1108,7 @@ void memcpy1d(void * dst, const void * src, int64_t size) {
             "bnez           t1, memcpy_tail_loop%=      \n\t"
             : [s] "+r"(src), [d] "+r"(dst)
             : [size] "r"(byte_size_all)
-            : "cc", "t0", "t1", "t2", "t4", "t3");
+            : "cc", "memory", "t0", "t1", "t2", "t4", "t3");
     }
 }
 
