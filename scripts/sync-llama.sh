@@ -15,7 +15,7 @@ cp -rpv ../llama.cpp/ggml/include/gguf*.h include/
 cp -rpv ../llama.cpp/tests/test-opt.cpp           tests/test-opt.cpp
 cp -rpv ../llama.cpp/tests/test-quantize-fns.cpp  tests/test-quantize-fns.cpp
 cp -rpv ../llama.cpp/tests/test-quantize-perf.cpp tests/test-quantize-perf.cpp
-cp -rpv ../llama.cpp/tests/test-backend-ops.cpp   tests/test-backend-ops.cpp
+cp -rpv ../llama.cpp/tests/test-backend-ops/*     tests/test-backend-ops/
 
 cp -rpv ../llama.cpp/LICENSE                ./LICENSE
 cp -rpv ../llama.cpp/scripts/gen-authors.sh ./scripts/gen-authors.sh

@@ -81,7 +81,7 @@ while read c; do
         tests/test-opt.cpp \
         tests/test-quantize-fns.cpp \
         tests/test-quantize-perf.cpp \
-        tests/test-backend-ops.cpp \
+        tests/test-backend-ops/ \
         LICENSE \
         scripts/gen-authors.sh \
         >> $SRC_GGML/llama-src.patch
@@ -127,7 +127,7 @@ if [ -f $SRC_GGML/llama-src.patch ]; then
     # tests/test-opt.cpp           -> tests/test-opt.cpp
     # tests/test-quantize-fns.cpp  -> tests/test-quantize-fns.cpp
     # tests/test-quantize-perf.cpp -> tests/test-quantize-perf.cpp
-    # tests/test-backend-ops.cpp   -> tests/test-backend-ops.cpp
+    # tests/test-backend-ops/      -> tests/test-backend-ops/
     #
     # LICENSE                -> LICENSE
     # scripts/gen-authors.sh -> scripts/gen-authors.sh
@@ -147,7 +147,7 @@ if [ -f $SRC_GGML/llama-src.patch ]; then
         -e 's/(^[[:space:]]| [ab]\/)tests\/test-opt\.cpp/\1tests\/test-opt.cpp/g' \
         -e 's/(^[[:space:]]| [ab]\/)tests\/test-quantize-fns\.cpp/\1tests\/test-quantize-fns.cpp/g' \
         -e 's/(^[[:space:]]| [ab]\/)tests\/test-quantize-perf\.cpp/\1tests\/test-quantize-perf.cpp/g' \
-        -e 's/(^[[:space:]]| [ab]\/)tests\/test-backend-ops\.cpp/\1tests\/test-backend-ops.cpp/g' \
+        -e 's/(^[[:space:]]| [ab]\/)tests\/test-backend-ops\/(.*)/\1tests\/test-backend-ops\/\2/g' \
         -e 's/(^[[:space:]]| [ab]\/)LICENSE/\1LICENSE/g' \
         -e 's/(^[[:space:]]| [ab]\/)scripts\/gen-authors\.sh/\1scripts\/gen-authors.sh/g' \
         > llama-src.patch.tmp
