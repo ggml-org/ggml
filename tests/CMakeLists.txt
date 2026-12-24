@@ -163,11 +163,19 @@ add_definitions(-UNDEBUG)
 # test-backend-ops
 
 set(TEST_TARGET test-backend-ops)
-add_executable(${TEST_TARGET} ${TEST_TARGET}.cpp)
+add_executable(${TEST_TARGET}
+    test-backend-ops/main.cpp
+    test-backend-ops/common.cpp
+    test-backend-ops/gemm.cpp
+    test-backend-ops/conv.cpp
+    test-backend-ops/attention.cpp
+    test-backend-ops/recurrent.cpp
+    test-backend-ops/fusion.cpp
+    test-backend-ops/other.cpp
+    test-backend-ops/example.cpp)
 target_link_libraries(${TEST_TARGET} PRIVATE ggml Threads::Threads)
 add_test(NAME ${TEST_TARGET} COMMAND $<TARGET_FILE:${TEST_TARGET}>)
 set_property(TEST ${TEST_TARGET} PROPERTY ENVIRONMENT "LLVM_PROFILE_FILE=${TEST_TARGET}.profraw")
-
 
 if (NOT GGML_BACKEND_DL)
     #
