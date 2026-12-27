@@ -409,10 +409,10 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
             endif()
         endif()
 
-        if (GGML_BACKEND_DL)
+        if (GGML_BACKEND_DL OR GGML_CPU_STATIC_ALL_VARIANTS)
             if (GGML_NATIVE)
                 # the feature check relies on ARCH_DEFINITIONS, but it is not set with GGML_NATIVE
-                message(FATAL_ERROR "GGML_NATIVE is not compatible with GGML_BACKEND_DL, consider using GGML_CPU_ALL_VARIANTS")
+                message(FATAL_ERROR "GGML_NATIVE is not compatible with GGML_BACKEND_DL or GGML_CPU_ALL_VARIANTS")
             endif()
             ggml_add_cpu_backend_features(${GGML_CPU_NAME} x86 ${ARCH_DEFINITIONS})
         endif()
