@@ -4,7 +4,7 @@ This page covers the internals of the OpenVINO backend on CPU, GPU and NPU. It i
 
 | Document | What it holds |
 |---|---|
-| [docs/backend/OPENVINO.md](../../../../docs/backend/OPENVINO.md) | Quick start, devices, precisions, validated models, user variables, known limitations |
+| [docs/backend/OPENVINO.md](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md) | Quick start, devices, precisions, validated models, user variables, known limitations |
 | [COOKBOOK.md](COOKBOOK.md) | Commands and scripts for each task: build, Docker, devices, cache, memory, MoE, speculative decoding, profiling |
 | [OpenVINO-ENV-VARS.md](OpenVINO-ENV-VARS.md) | Developer variables: debug output, optimization switches, experimental options, memory, plugin properties |
 | [QWEN-MTP.md](QWEN-MTP.md) | Qwen MTP and recurrent replay: buffer ownership, replay graph contract, GPU replay fusion, multi-slot draft sampling |
@@ -100,7 +100,7 @@ Notes:
 - `ggml_backend_openvino_device_supports_op_impl()` accepts every op that `get_supported_ops()` maps. Add a check there for the cases that the translator does not handle. The check returns a reason, which `GGML_OPENVINO_LOG_UNSUPPORTED_OPS=1` logs. `GGML_OPENVINO_LOG_SUPPORTS_OP` counts the accepted and rejected ops.
 - A device workaround names the plugin defect that it covers. Keep its opt-out variable next to its registration in `pass_registry/<device>.cpp`. `openvino/pass_registry/pipeline.h` states this rule and the pass order.
 - NPU compile properties are not passes. `device/npu_config.cpp` builds them.
-- The backend checks the value of each variable in `env_vars[]` at start. Another `GGML_OPENVINO_*` name gives a warning. Document a user variable in [OPENVINO.md](../../../../docs/backend/OPENVINO.md#configuration) and a developer variable in [OpenVINO-ENV-VARS.md](OpenVINO-ENV-VARS.md).
+- The backend checks the value of each variable in `env_vars[]` at start. Another `GGML_OPENVINO_*` name gives a warning. Document a user variable in [OPENVINO.md](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#configuration) and a developer variable in [OpenVINO-ENV-VARS.md](OpenVINO-ENV-VARS.md).
 - A setting that changes the converted or compiled graph must be part of the cache key, and a translation change can need a new fingerprint version. See [Cache key](#cache-key).
 - A change of the replay pattern also needs the OpenVINO side. See [Replay graph contract](QWEN-MTP.md#replay-graph-contract).
 
@@ -174,7 +174,7 @@ CPU and GPU:
 
 - By default, `Q4_0`, `Q4_1`, `Q4_K` and `Q8_0` tensors keep their layout: weights, scales and zero points are extracted directly. `q4_sym128_all` and `q4_asym64_all` of `GGML_OPENVINO_REQUANT_KQUANT` requantize `Q4_K`; `q4_asym64_all` also requantizes `Q8_0`, `Q5_0` and `Q5_1` to `Q4_1_64`.
 - By default, `Q5_0` and `Q5_1` tensors become 8-bit values with the same scales per 32 weights (`Q5_1` also keeps its zero points).
-- `Q5_K` and `Q6_K` tensors are converted to `Q8_0_C`. `GGML_OPENVINO_REQUANT_KQUANT` selects a 4-bit layout instead, or `native`, which keeps 8-bit values with the scales per 32 (`Q5_K`) or 16 (`Q6_K`) weights. Values: [Advanced tuning](../../../../docs/backend/OPENVINO.md#advanced-tuning).
+- `Q5_K` and `Q6_K` tensors are converted to `Q8_0_C`. `GGML_OPENVINO_REQUANT_KQUANT` selects a 4-bit layout instead, or `native`, which keeps 8-bit values with the scales per 32 (`Q5_K`) or 16 (`Q6_K`) weights. Values: [Advanced tuning](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#advanced-tuning).
 - `Q3_K` tensors keep their values (in [-4, 3], stored as 4-bit) with one scale per 16 weights. `q4_sym128_all` gives `Q4_0_128` and `q4_asym64_all` gives `Q4_1_64`.
 - `IQ4_NL`, `IQ4_XS`, `IQ3_XXS` and `IQ3_S` tensors are converted to `Q4_1_64` (`Q8_0_C` when the row width is not a multiple of 64). `q4_sym128_all` gives `Q4_0_128`. `native` keeps the exact 8-bit values from the lookup tables, with one scale per 32 weights.
 - MoE expert tensors in `Q5_0`, `Q5_1` or `Q8_0`: `q4_sym128` and `q4_sym128_all` give `Q4_0_64`, and `q4_asym64` and `q4_asym64_all` give `Q4_1_64`.
@@ -273,7 +273,7 @@ Without it, and on the CPU and the NPU, the backend keeps the raw 17-byte blocks
 
 ## KV cache binding
 
-Five variables control how the backend binds the attention KV cache. Their values and defaults are in [Switches for default optimizations](OpenVINO-ENV-VARS.md#switches-for-default-optimizations) and [Experimental options](OpenVINO-ENV-VARS.md#experimental-options). Known problems: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+Five variables control how the backend binds the attention KV cache. Their values and defaults are in [Switches for default optimizations](OpenVINO-ENV-VARS.md#switches-for-default-optimizations) and [Experimental options](OpenVINO-ENV-VARS.md#experimental-options). Known problems: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 | Variable | Path | What it controls |
 |---|---|---|
@@ -354,7 +354,7 @@ On the static path (NPU, or any device with `GGML_OPENVINO_FORCE_STATIC=1`), mod
 
 ## Multimodal
 
-Image input is experimental. Supported models and limits: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations). Commands: [Image input](COOKBOOK.md#image-input).
+Image input is experimental. Supported models and limits: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations). Commands: [Image input](COOKBOOK.md#image-input).
 
 - Qwen3.5 reuses its vision graph across image resolutions. `GgmlOvDecoder::is_dynamic_vision_graph()` accepts the graph: image patches (`IM2COL`), vision RoPE and attention, with only inputs and weights at the graph boundary.
 - Gemma 4 uses resolution-specific encoder graphs. For such graphs, `graph_key` holds the image input shape.

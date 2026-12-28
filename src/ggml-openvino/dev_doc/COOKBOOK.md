@@ -1,6 +1,6 @@
 # llama.cpp OpenVINO backend cookbook
 
-- Quick Start, supported devices, known limitations and the user environment variables: [docs/backend/OPENVINO.md](../../../../docs/backend/OPENVINO.md).
+- Quick Start, supported devices, known limitations and the user environment variables: [docs/backend/OPENVINO.md](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md).
 - Internals: [developer documentation](README.md). Developer variables: [OpenVINO-ENV-VARS.md](OpenVINO-ENV-VARS.md).
 
 ## Contents
@@ -41,7 +41,7 @@
 
 - Run the commands from the `llama.cpp` directory. The build directory is `build/ReleaseOV`, as in the [build scripts](#build-from-source).
 - Models are in `~/models` on Linux and in `C:\models` on Windows. A name in `<...>` marks a file that you supply.
-- `GGML_OPENVINO_DEVICE` selects the device: `CPU` (the default), `GPU` or `NPU`. See [Supported Devices](../../../../docs/backend/OPENVINO.md#supported-devices).
+- `GGML_OPENVINO_DEVICE` selects the device: `CPU` (the default), `GPU` or `NPU`. See [Supported Devices](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#supported-devices).
 - The backend info lines (settings, cache hits, spill and release messages) need `-lv 4`. `llama-bench` takes `-v` instead.
 - `export`, `set` and `$env:` lines stay in effect in the shell. Start each recipe in a new shell (set up OpenVINO again), or unset its variables.
 - In bash, a one-run setting goes in front of the command: `GGML_OPENVINO_DEVICE=GPU ./build/ReleaseOV/bin/llama-cli ...`.
@@ -105,7 +105,7 @@ Use when: you set up a new Ubuntu or Windows machine and build llama.cpp from so
 
 The scripts install the build prerequisites and OpenVINO Runtime 2026.5.1. Then they build llama.cpp with the OpenVINO backend in `llama.cpp/build/ReleaseOV`.
 
-- The scripts do not install the GPU and NPU drivers. The Ubuntu script installs only the `intel-opencl-icd` package of the distribution. See [Prerequisites](../../../../docs/backend/OPENVINO.md#prerequisites).
+- The scripts do not install the GPU and NPU drivers. The Ubuntu script installs only the `intel-opencl-icd` package of the distribution. See [Prerequisites](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#prerequisites).
 - The scripts pin OpenVINO 2026.5.1 in `OPENVINO_VERSION_MAJOR` and `OPENVINO_VERSION_FULL`. Edit them to use another release.
 - Save a script in the directory where the `llama.cpp` directory goes. The script clones llama.cpp there if the directory is missing.
 - Each run deletes `build/ReleaseOV` and builds again.
@@ -463,7 +463,7 @@ build\ReleaseOV\bin\llama-cli.exe --list-devices
 
 Use when: you want to run the OpenVINO backend without a local build.
 
-The images come from [.devops/openvino.Dockerfile](../../../../.devops/openvino.Dockerfile).
+The images come from [.devops/openvino.Dockerfile](https://github.com/ggml-org/llama.cpp/blob/master/.devops/openvino.Dockerfile).
 
 - The images contain OpenVINO Runtime and the user-space GPU and NPU drivers.
 - The host needs only the GPU or NPU kernel driver and the device nodes: `/dev/dri` for the GPU, `/dev/accel` for the NPU.
@@ -709,7 +709,7 @@ Verify:
 
 Notes:
 
-- The format and the property values: [Plugin properties](../../../../docs/backend/OPENVINO.md#plugin-properties). The properties that the backend sets: [NPU plugin properties](OpenVINO-ENV-VARS.md#npu-plugin-properties).
+- The format and the property values: [Plugin properties](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#plugin-properties). The properties that the backend sets: [NPU plugin properties](OpenVINO-ENV-VARS.md#npu-plugin-properties).
 - `GGML_OPENVINO_NPU_CONFIG` is part of the key of the NPU compiled model cache. With the cache, a changed value selects another cache entry, and the model compiles again.
 
 ### Multiple GPUs
@@ -732,7 +732,7 @@ export GGML_OPENVINO_DEVICE=GPU.0,GPU.1
 ./build/ReleaseOV/bin/llama-cli -m ~/models/Llama-3.2-1B-Instruct-Q4_K_M.gguf -c 1024 -sm layer
 ```
 
-Multi-GPU limitations (no `-sm tensor`, copies through RAM, GPUs only): [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+Multi-GPU limitations (no `-sm tensor`, copies through RAM, GPUs only): [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 ## Compiled model cache
 
@@ -903,7 +903,7 @@ Notes:
 
 Use when: a quantized model gives less accurate output than expected, or you trade accuracy for speed or memory.
 
-The defaults fit most models. Pick the setting for your case. The values and the defaults: [Advanced tuning](../../../../docs/backend/OPENVINO.md#advanced-tuning).
+The defaults fit most models. Pick the setting for your case. The values and the defaults: [Advanced tuning](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#advanced-tuning).
 
 | Case | Setting |
 |---|---|
@@ -936,7 +936,7 @@ Notes:
 
 Use when: you run a `Q8_0` file, a `Q4_K_M` file with `Q8_0` tensors (for example Qwen3.5), a `Q4_K_M` embedding model, or a small `Q4_K_M` model on the NPU.
 
-On the NPU, `Q2_0` weights stay 2-bit, `Q8_0` weights stay 8-bit (`Q8_0_C`), and the other quantized weights become 4-bit (`Q4_0_128`, or `Q4_0_C` when the row width is not a multiple of 128). `GGML_OPENVINO_NPU_REQUANT_POLICY` changes this. Values: [Advanced tuning](../../../../docs/backend/OPENVINO.md#advanced-tuning).
+On the NPU, `Q2_0` weights stay 2-bit, `Q8_0` weights stay 8-bit (`Q8_0_C`), and the other quantized weights become 4-bit (`Q4_0_128`, or `Q4_0_C` when the row width is not a multiple of 128). `GGML_OPENVINO_NPU_REQUANT_POLICY` changes this. Values: [Advanced tuning](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#advanced-tuning).
 
 ```bash
 export GGML_OPENVINO_DEVICE=NPU
@@ -979,7 +979,7 @@ Requirements:
 - OpenVINO 2026.5 or later.
 - A 32 GB system, and a small context. The model needs nearly all of the RAM. The backend and NPUW each hold a copy of the weights (about 18 GB each). The NPU can address 18 GB of the shared memory.
 - Tested with `Qwen_Qwen3.6-35B-A3B-Q4_0.gguf` on Panther Lake (Windows) and Lunar Lake (Windows, Ubuntu) systems with 32 GB.
-- NPUW runs only the routed experts for each token, with the router on the host. See [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+- NPUW runs only the routed experts for each token, with the router on the host. See [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 - Experimental: `GGML_OPENVINO_NPU_MOE_DEVICE_ROUTED=1` selects the experts on the device in the decode graph. See its note in [Experimental options](OpenVINO-ENV-VARS.md#experimental-options).
 
 Linux:
@@ -1033,14 +1033,14 @@ Verify: the answer is text, not one token repeated.
 Notes:
 
 - `llama-perplexity` with MoE models on the GPU: set `-b` to the `-c` value. See [Perplexity](#perplexity).
-- Other MoE limitations on the GPU: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+- Other MoE limitations on the GPU: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 ## Speculative decoding
 
 ### Qwen MTP on the GPU
 
 - MTP needs the GPU: OpenVINO replay requires dynamic stateless execution.
-- Internals: [Qwen MTP and recurrent replay](QWEN-MTP.md). Limitations: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+- Internals: [Qwen MTP and recurrent replay](QWEN-MTP.md). Limitations: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 One slot:
 
@@ -1076,7 +1076,7 @@ wait
 
 ### Muse-Glimmer-30B with a DFlash draft on the GPU
 
-This needs a 64 GB system. See [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+This needs a 64 GB system. See [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 ```bash
 export GGML_OPENVINO_DEVICE=GPU
@@ -1090,7 +1090,7 @@ export GGML_OPENVINO_ROPE_SINCOS=device_f32     # long prompts
 
 Use when: you send an image with the prompt to a vision model. Image input is experimental. It runs on CPU and GPU.
 
-- Internals: [Multimodal](README.md#multimodal). Limitations: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+- Internals: [Multimodal](README.md#multimodal). Limitations: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 - The projector (mmproj) file is in the same Hugging Face repository as the model. See [Models used](#models-used).
 
 Gemma 4 E2B image input on the GPU (or the CPU):
@@ -1119,7 +1119,7 @@ Verify: `tools/mtmd/test-1.jpeg` is a newspaper page with the headline "MEN WALK
 
 ### Embeddings
 
-Limitations: [Known Limitations](../../../../docs/backend/OPENVINO.md#known-limitations).
+Limitations: [Known Limitations](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#known-limitations).
 
 ```bash
 export GGML_OPENVINO_DEVICE=GPU   # or CPU, or NPU

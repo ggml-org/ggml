@@ -2,7 +2,7 @@
 
 This file lists the developer `GGML_OPENVINO_*` variables. They are for debugging, comparisons and experiments, and they can change or be removed.
 
-- User variables and the rules for values: [docs/backend/OPENVINO.md](../../../../docs/backend/OPENVINO.md#configuration).
+- User variables and the rules for values: [docs/backend/OPENVINO.md](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#configuration).
 - Commands that use these variables: [COOKBOOK.md](COOKBOOK.md).
 - Default column: the value that applies when the variable is not set. unset: no value applies; the description or the notes say what happens.
 
@@ -229,7 +229,7 @@ Notes:
 
 ## Deprecated: stateful execution
 
-The variable below applies only to stateful execution (`GGML_OPENVINO_STATEFUL_EXECUTION=1`), which is deprecated. See [Deprecated](../../../../docs/backend/OPENVINO.md#deprecated).
+The variable below applies only to stateful execution (`GGML_OPENVINO_STATEFUL_EXECUTION=1`), which is deprecated. See [Deprecated](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#deprecated).
 
 | Variable | Device | Type | Default | Description |
 |---|---|---|---|---|
@@ -241,7 +241,7 @@ Notes:
 
 ## Plugin properties set by the backend
 
-The backend sets the OpenVINO plugin properties below. The format and the rules of `GGML_OPENVINO_NPU_CONFIG`, `GGML_OPENVINO_GPU_CONFIG` and `GGML_OPENVINO_CPU_CONFIG` are in [Plugin properties](../../../../docs/backend/OPENVINO.md#plugin-properties).
+The backend sets the OpenVINO plugin properties below. The format and the rules of `GGML_OPENVINO_NPU_CONFIG`, `GGML_OPENVINO_GPU_CONFIG` and `GGML_OPENVINO_CPU_CONFIG` are in [Plugin properties](https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md#plugin-properties).
 
 ### All devices
 
