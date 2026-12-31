@@ -19,7 +19,7 @@ inline void spine_barrier_wait(spine_barrier_t * b) {
         b->pending_.store(b->total_);
         b->rounds_.store(cur_round + 1);
     } else {
-        while (cur_round == b->rounds_.load(std::memory_order_relaxed)) {
+        while (cur_round == b->rounds_.load(std::memory_order_acquire)) {
             __asm__ volatile("pause " ::: "memory");
         }
     }
