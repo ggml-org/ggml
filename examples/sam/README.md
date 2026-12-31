@@ -92,4 +92,3 @@ Output mask (mask_out_2.png in build folder):
 
 - [ggml](https://github.com/ggerganov/ggml)
 - [SAM](https://segment-anything.com/)
-- [SAM demo](https://segment-anything.com/demo)
