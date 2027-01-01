@@ -390,6 +390,11 @@ function(ggml_add_backend_library backend)
         else()
             install(TARGETS ${backend} LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR})
         endif()
+    elseif (GGML_CPU_STATIC_ALL_VARIANTS AND backend MATCHES "^ggml-cpu-")
+        add_library(${backend} STATIC ${ARGN})
+        # Emit ggml_backend_init and ggml_backend_score so each variant can be localized and dispatched at runtime
+        target_compile_definitions(${backend} PRIVATE GGML_BACKEND_DL)
+        set_target_properties(${backend} PROPERTIES POSITION_INDEPENDENT_CODE ON)
     else()
         add_library(${backend} ${ARGN})
         target_link_libraries(ggml PUBLIC ${backend})
@@ -482,15 +487,62 @@ function(ggml_add_cpu_backend_variant tag_name)
     endif()
 
     ggml_add_cpu_backend_variant_impl(${tag_name})
+
+    if (GGML_CPU_STATIC_ALL_VARIANTS)
+        set(variant_target "ggml-cpu-${tag_name}")
+        string(REGEX REPLACE "[^A-Za-z0-9_]" "_" variant_sym "${tag_name}")
+        set(raw_obj  "${CMAKE_CURRENT_BINARY_DIR}/cpu-${tag_name}-raw.o")
+        set(loc_obj  "${CMAKE_CURRENT_BINARY_DIR}/cpu-${tag_name}.o")
+        set(keep_txt "${CMAKE_CURRENT_BINARY_DIR}/cpu-${tag_name}.keep")
+        set(sym_init  "ggml_backend_cpu_${variant_sym}_init")
+        set(sym_score "ggml_backend_cpu_${variant_sym}_score")
+        set(loc_script "${CMAKE_CURRENT_SOURCE_DIR}/ggml-cpu/cmake/localize-static-variant.cmake")
+
+        add_custom_command(
+            OUTPUT "${loc_obj}"
+            COMMAND "${CMAKE_COMMAND}"
+                "-DVARIANT_SYM=${variant_sym}"
+                "-DVARIANT_LIB=$<TARGET_FILE:${variant_target}>"
+                "-DRAW_OBJ=${raw_obj}"
+                "-DOUT_OBJ=${loc_obj}"
+                "-DLD_BIN=${GGML_LD}"
+                "-DNM_BIN=${GGML_NM}"
+                "-DOBJCOPY_BIN=${GGML_OBJCOPY}"
+                -P "${loc_script}"
+            DEPENDS ${variant_target} "${loc_script}"
+            COMMENT "Localizing static CPU backend variant ${tag_name}"
+            VERBATIM
+        )
+        list(APPEND GGML_CPU_STATIC_VARIANT_OBJS "${loc_obj}")
+        list(APPEND GGML_CPU_STATIC_VARIANT_SYMS "${variant_sym}")
+        set(GGML_CPU_STATIC_VARIANT_OBJS "${GGML_CPU_STATIC_VARIANT_OBJS}" PARENT_SCOPE)
+        set(GGML_CPU_STATIC_VARIANT_SYMS "${GGML_CPU_STATIC_VARIANT_SYMS}" PARENT_SCOPE)
+    endif()
 endfunction()
 
 ggml_add_backend(CPU)
 
+set(GGML_CPU_STATIC_ALL_VARIANTS OFF)
 if (GGML_CPU_ALL_VARIANTS)
-    if (NOT GGML_BACKEND_DL)
-        message(FATAL_ERROR "GGML_CPU_ALL_VARIANTS requires GGML_BACKEND_DL")
-    elseif (GGML_CPU_ARM_ARCH)
+    if (GGML_CPU_ARM_ARCH)
         message(FATAL_ERROR "Cannot use both GGML_CPU_ARM_ARCH and GGML_CPU_ALL_VARIANTS")
+    endif()
+    if (NOT GGML_BACKEND_DL)
+        if (BUILD_SHARED_LIBS)
+            message(FATAL_ERROR "GGML_CPU_ALL_VARIANTS without GGML_BACKEND_DL requires BUILD_SHARED_LIBS=OFF")
+        elseif (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            message(FATAL_ERROR "Static GGML_CPU_ALL_VARIANTS is currently only supported on Linux ELF")
+        endif()
+        find_program(GGML_LD ld)
+        find_program(GGML_NM nm)
+        find_program(GGML_OBJCOPY objcopy)
+        if (NOT GGML_LD OR NOT GGML_NM OR NOT GGML_OBJCOPY)
+            message(FATAL_ERROR "Static GGML_CPU_ALL_VARIANTS requires ld, nm, and objcopy (GNU binutils)")
+        endif()
+        set(GGML_CPU_STATIC_ALL_VARIANTS ON)
+        set(GGML_CPU_STATIC_VARIANT_OBJS "")
+        set(GGML_CPU_STATIC_VARIANT_SYMS "")
+        message(STATUS "Building all CPU backend variants for static linking (ld=${GGML_LD}, objcopy=${GGML_OBJCOPY})")
     endif()
     if (GGML_SYSTEM_ARCH STREQUAL "x86")
         ggml_add_cpu_backend_variant(x64)
@@ -591,6 +643,67 @@ if (GGML_CPU_ALL_VARIANTS)
         endif()
     else()
         message(FATAL_ERROR "GGML_CPU_ALL_VARIANTS not yet supported with ${GGML_SYSTEM_ARCH} on ${CMAKE_SYSTEM_NAME}")
+    endif()
+    if (GGML_CPU_STATIC_ALL_VARIANTS)
+        set(GGML_STATIC_DISPATCH_CPP "${CMAKE_CURRENT_BINARY_DIR}/ggml-cpu-static-variants.cpp")
+        set(_decl "")
+        set(_entries "")
+        foreach (_sym ${GGML_CPU_STATIC_VARIANT_SYMS})
+            string(APPEND _decl "ggml_backend_reg_t ggml_backend_cpu_${_sym}_init(void);\n")
+            string(APPEND _decl "int ggml_backend_cpu_${_sym}_score(void);\n")
+            string(APPEND _entries "    { ggml_backend_cpu_${_sym}_init, ggml_backend_cpu_${_sym}_score, \"${_sym}\" },\n")
+        endforeach()
+        file(WRITE "${GGML_STATIC_DISPATCH_CPP}"
+"// Auto-generated static CPU backend variant selector\n"
+"#include \"ggml-backend-impl.h\"\n"
+"#include \"ggml-cpu.h\"\n"
+"#include \"ggml-impl.h\"\n"
+"\n"
+"extern \"C\" {\n"
+"${_decl}"
+"}\n"
+"\n"
+"namespace {\n"
+"struct ggml_static_cpu_variant {\n"
+"    ggml_backend_init_t  init;\n"
+"    ggml_backend_score_t score;\n"
+"    const char *         name;\n"
+"};\n"
+"\n"
+"static const ggml_static_cpu_variant g_variants[] = {\n"
+"${_entries}"
+"};\n"
+"\n"
+"static ggml_backend_reg_t ggml_select_static_cpu_variant() {\n"
+"    int best_score = 0;\n"
+"    size_t best_idx = 0;\n"
+"    for (size_t i = 0; i < sizeof(g_variants) / sizeof(g_variants[0]); ++i) {\n"
+"        const int score = g_variants[i].score();\n"
+"        if (score > best_score) {\n"
+"            best_score = score;\n"
+"            best_idx = i;\n"
+"        }\n"
+"    }\n"
+"    GGML_LOG_INFO(\"%s: selected static CPU backend variant '%s' (score=%d)\\n\",\n"
+"        __func__, g_variants[best_idx].name, best_score);\n"
+"    return g_variants[best_idx].init();\n"
+"}\n"
+"} // namespace\n"
+"\n"
+"extern \"C\" ggml_backend_reg_t ggml_backend_cpu_reg(void) {\n"
+"    static ggml_backend_reg_t reg = ggml_select_static_cpu_variant();\n"
+"    return reg;\n"
+"}\n"
+        )
+        add_library(ggml-cpu STATIC "${GGML_STATIC_DISPATCH_CPP}" ${GGML_CPU_STATIC_VARIANT_OBJS})
+        target_include_directories(ggml-cpu PRIVATE . ../include ggml-cpu)
+        target_link_libraries(ggml-cpu PRIVATE ggml-base)
+        target_link_libraries(ggml PUBLIC ggml-cpu)
+        if (GGML_OPENMP_ENABLED)
+            target_link_libraries(ggml-cpu PUBLIC ${GGML_OPENMP_TARGET_C} ${GGML_OPENMP_TARGET_CXX})
+        endif()
+        set_target_properties(ggml-cpu PROPERTIES LINKER_LANGUAGE CXX)
+        install(TARGETS ggml-cpu ARCHIVE)
     endif()
 elseif (GGML_CPU)
     ggml_add_cpu_backend_variant_impl("")
