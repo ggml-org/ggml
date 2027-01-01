@@ -29,7 +29,10 @@ bool mnist_image_load(const std::string & fname, ggml_opt_dataset_t dataset) {
 
     GGML_ASSERT(images->ne[0] == MNIST_NINPUT);
     for (int64_t iex = 0; iex < images->ne[1]; ++iex) {
-        fin.read((char *) image, sizeof(image));
+        if (!fin.read((char *) image, sizeof(image))) {
+            fprintf(stderr, "failed to read images file %s\n", fname.c_str());
+            return false;
+        }
 
         for (int64_t i = 0; i < MNIST_NINPUT; ++i) {
             buf[iex*MNIST_NINPUT + i] = image[i] / 255.0f; // Normalize to [0, 1]
@@ -72,7 +75,10 @@ bool mnist_label_load(const std::string & fname, ggml_opt_dataset_t dataset) {
 
     GGML_ASSERT(labels->ne[0] == MNIST_NCLASSES);
     for (int64_t iex = 0; iex < labels->ne[1]; ++iex) {
-        fin.read((char *) &label, sizeof(label));
+        if (!fin.read((char *) &label, sizeof(label))) {
+            fprintf(stderr, "failed to read labels file %s\n", fname.c_str());
+            return false;
+        }
 
         for (int64_t i = 0; i < MNIST_NCLASSES; ++i) {
             buf[iex*MNIST_NCLASSES + i] = i == label ? 1.0f : 0.0f;

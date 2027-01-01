@@ -12,6 +12,13 @@ set(TEST_TARGET mnist-eval)
 add_executable(${TEST_TARGET} mnist-eval.cpp)
 target_link_libraries(${TEST_TARGET} PRIVATE ggml common mnist-common)
 
+if (GGML_BUILD_TESTS AND NOT EMSCRIPTEN)
+    set(TEST_TARGET mnist-test)
+    add_executable(${TEST_TARGET} mnist-test.cpp)
+    target_link_libraries(${TEST_TARGET} PRIVATE ggml common mnist-common)
+    add_test(NAME ${TEST_TARGET} COMMAND $<TARGET_FILE:${TEST_TARGET}> ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
 #
 # mnist-train
 
