@@ -126,24 +126,26 @@ static void ggml_compute_forward_dup_flt(
                 }
             }
         } else {
-            //printf("%s: this is not optimal - fix me\n", __func__);
+            // src0 is strided on first dimension (e.g. transposed), convert by tiles
+            const int64_t tile = 32;
 
-            size_t id = 0;
-            dst_t * dst_ptr = (dst_t *) dst->data;
+            for (int64_t i03 = 0; i03 < ne03; i03++) {
+                for (int64_t i02 = 0; i02 < ne02; i02++) {
+                    const char  * x = (const char *) src0->data + i02*nb02 + i03*nb03;
+                          dst_t * y = (dst_t *) dst->data + (i03*ne02 + i02)*ne01*ne00;
 
-            for (int i03 = 0; i03 < ne03; i03++) {
-                for (int i02 = 0; i02 < ne02; i02++) {
-                    id += ne00 * ir0;
-                    for (int i01 = ir0; i01 < ir1; i01++) {
-                        for (int i00 = 0; i00 < ne00; i00++) {
-                            const src_t * src0_ptr = (src_t *) ((char *) src0->data + i00*nb00 + i01*nb01 + i02*nb02 + i03*nb03);
-
-                            float tmp = type_conversion_table<src_t>::to_f32(*src0_ptr);
-                            dst_ptr[id] = type_conversion_table<dst_t>::from_f32(tmp);
-                            id++;
+                    for (int64_t b01 = ir0; b01 < ir1; b01 += tile) {
+                        const int64_t e01 = MIN(b01 + tile, ir1);
+                        for (int64_t b00 = 0; b00 < ne00; b00 += tile) {
+                            const int64_t e00 = MIN(b00 + tile, ne00);
+                            for (int64_t i01 = b01; i01 < e01; i01++) {
+                                for (int64_t i00 = b00; i00 < e00; i00++) {
+                                    const float tmp = type_conversion_table<src_t>::to_f32(*(const src_t *) (x + i01*nb01 + i00*nb00));
+                                    y[i01*ne00 + i00] = type_conversion_table<dst_t>::from_f32(tmp);
+                                }
+                            }
                         }
                     }
-                    id += ne00 * (ne01 - ir1);
                 }
             }
         }
