@@ -322,6 +322,25 @@ static void ggml_compute_forward_dup_to_q(
     }
 }
 
+// copy rows [ir0, ir1) of n elements of es bytes from a source with element stride nbx0 and row stride nbx1
+// into contiguous rows, by tiles, so that the cache lines loaded for one row are reused by its neighbors
+template <size_t es>
+static void ggml_dup_strided(char * y, const char * x, size_t nbx0, size_t nbx1, int64_t n, int64_t ir0, int64_t ir1) {
+    const int64_t tile = 32;
+
+    for (int64_t b1 = ir0; b1 < ir1; b1 += tile) {
+        const int64_t e1 = MIN(b1 + tile, ir1);
+        for (int64_t b0 = 0; b0 < n; b0 += tile) {
+            const int64_t e0 = MIN(b0 + tile, n);
+            for (int64_t i1 = b1; i1 < e1; i1++) {
+                for (int64_t i0 = b0; i0 < e0; i0++) {
+                    memcpy(y + (i1*n + i0)*es, x + i1*nbx1 + i0*nbx0, es);
+                }
+            }
+        }
+    }
+}
+
 // A simplified version of ggml_compute_forward_dup that doesn't do float upcasting, and just plain old memcpy.
 static void ggml_compute_forward_dup_bytes(
         const ggml_compute_params * params,
@@ -388,20 +407,19 @@ static void ggml_compute_forward_dup_bytes(
                 }
             }
         } else {
-            //printf("%s: this is not optimal - fix me\n", __func__);
-
+            // src0 is strided on first dimension (e.g. transposed), copy by tiles
             for (int64_t i03 = 0; i03 < ne03; i03++) {
                 for (int64_t i02 = 0; i02 < ne02; i02++) {
-                    id += rs * ir0;
-                    for (int64_t i01 = ir0; i01 < ir1; i01++) {
-                        for (int64_t i00 = 0; i00 < ne00; i00++) {
-                            const char * src0_ptr = (char *) src0->data + i00*nb00 + i01*nb01 + i02*nb02 + i03*nb03;
-                            memcpy(dst_ptr + id, src0_ptr, type_size);
+                    const char * x = (const char *) src0->data + i02*nb02 + i03*nb03;
+                          char * y = dst_ptr + (i03*ne02 + i02)*ne01*rs;
 
-                            id += type_size;
-                        }
+                    switch (type_size) {
+                        case 1: ggml_dup_strided<1>(y, x, nb00, nb01, ne00, ir0, ir1); break;
+                        case 2: ggml_dup_strided<2>(y, x, nb00, nb01, ne00, ir0, ir1); break;
+                        case 4: ggml_dup_strided<4>(y, x, nb00, nb01, ne00, ir0, ir1); break;
+                        case 8: ggml_dup_strided<8>(y, x, nb00, nb01, ne00, ir0, ir1); break;
+                        default: GGML_ABORT("unsupported element size");
                     }
-                    id += rs * (ne01 - ir1);
                 }
             }
         }
